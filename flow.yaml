@@ -1,0 +1,34 @@
+appId: com.anonymous.gymvibe
+---
+# 1. Start (Assuming App is open)
+- tapOn: "Track"
+- assertVisible: "Current Workout" 
+
+# 2. Add Exercise
+- tapOn:
+    id: "add-exercise-btn"
+- assertVisible: "Select Exercise" # This acts as a smart "wait"
+
+# 3. Select Bench Press
+- tapOn: "Bench Press"
+# (Maestro automatically waits for the screen to transition)
+
+# 4. Enter Weight (100)
+- tapOn:
+    id: "kg-input-0"
+- inputText: "100"
+- hideKeyboard
+
+# 5. Enter Reps (5)
+- tapOn:
+    id: "reps-input-0"
+- inputText: "5"
+- hideKeyboard
+
+# 6. Finish
+- tapOn:
+    id: "finish-workout-btn"
+
+# 7. Verification
+- assertVisible: "History"
+- assertVisible: "Workouts"
