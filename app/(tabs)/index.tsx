@@ -146,76 +146,116 @@ export default function DashboardScreen() {
                 </View>
 
 
-                {/* Main Widgets */}
-                <WidgetCard
-                    title="Weekly Goal"
-                    subtitle={`${workoutsThisWeek}/${weeklyGoal} Workouts Completed`}
-                    icon={<TrendingUp size={20} color={Colors.dark.primary} />}
-                >
-                    <View style={styles.progressBarContainer}>
-                        <View style={[styles.progressBarFill, { width: `${progress * 100}%` }]} />
+                {/* Content: Zero State vs Dashboard */}
+                {history.length === 0 ? (
+                    <View style={styles.zeroStateContainer}>
+                        <TouchableOpacity
+                            style={styles.zeroStateCard}
+                            onPress={() => router.push('/track')}
+                            activeOpacity={0.9}
+                        >
+                            <View style={styles.zeroStateIconBg}>
+                                <Play size={32} color={Colors.dark.background} fill={Colors.dark.background} />
+                            </View>
+                            <Text style={styles.zeroStateTitle}>Welcome to Gym Vibe!</Text>
+                            <Text style={styles.zeroStateSubtitle}>
+                                Start your journey to a stronger text. Tap here to log your first workout.
+                            </Text>
+                            <View style={styles.zeroStateButton}>
+                                <Text style={styles.zeroStateButtonText}>Start First Workout</Text>
+                            </View>
+                        </TouchableOpacity>
+
+                        {/* We can still show featured exercise below to encourage exploration */}
+                        <WidgetCard
+                            title="Featured Exercise"
+                            icon={<Flame size={20} color={Colors.dark.secondary} />}
+                            onPress={() => router.push('/library')}
+                        >
+                            <View style={styles.featuredContainer}>
+                                <View style={styles.featuredText}>
+                                    <Text style={styles.exerciseName}>{featuredExercise.name}</Text>
+                                    <Text style={styles.exerciseMuscle}>{featuredExercise.muscleGroup} • {featuredExercise.difficulty}</Text>
+                                </View>
+                            </View>
+                        </WidgetCard>
                     </View>
-                </WidgetCard>
+                ) : (
+                    <>
+                        {/* Main Widgets */}
+                        <WidgetCard
+                            title="Weekly Goal"
+                            subtitle={`${workoutsThisWeek}/${weeklyGoal} Workouts Completed`}
+                            icon={<TrendingUp size={20} color={Colors.dark.primary} />}
+                        >
+                            <View style={styles.progressBarContainer}>
+                                <View style={[styles.progressBarFill, { width: `${progress * 100}%` }]} />
+                            </View>
+                        </WidgetCard>
 
-                <View style={styles.row}>
-                    <WidgetCard
-                        title="Volume"
-                        subtitle="Lifted"
-                        style={{ flex: 1, marginRight: 8 }}
-                        icon={<Flame size={20} color="#FF9F0A" />}
-                        onPress={() => router.push('/analytics')}
-                    >
-                        <Text style={styles.statValue}>{stats.volume}k <Text style={styles.statUnit}>kg</Text></Text>
-                    </WidgetCard>
-                    <WidgetCard
-                        title="Time"
-                        subtitle="Active"
-                        style={{ flex: 1, marginLeft: 8 }}
-                        icon={<Clock size={20} color="#0A84FF" />}
-                    >
-                        <Text style={styles.statValue}>{stats.hours} <Text style={styles.statUnit}>hrs</Text></Text>
-                    </WidgetCard>
-                </View>
-
-                {/* Personal Progress Widget */}
-                <WidgetCard
-                    title="My Progress"
-                    subtitle="Track your journey"
-                    icon={<LineChart size={20} color="#BF5AF2" />}
-                    onPress={() => setProgressModalVisible(true)}
-                >
-                    <View style={styles.progressPreview}>
-                        <Text style={styles.progressText}>Current Weight: <Text style={{ color: Colors.dark.text, fontWeight: 'bold' }}>{bodyMetrics.length > 0 ? bodyMetrics[bodyMetrics.length - 1].weight : '--'} kg</Text></Text>
-                        <View style={styles.photoPreviewRow}>
-                            {photos.slice(0, 3).map((p, i) => (
-                                <Image key={p.id} source={{ uri: p.uri }} style={[styles.miniPhoto, { marginLeft: i > 0 ? -10 : 0 }]} />
-                            ))}
-                            {photos.length === 0 && <Text style={styles.subtext}>No photos yet</Text>}
+                        <View style={styles.row}>
+                            <WidgetCard
+                                title="Volume"
+                                subtitle="Lifted"
+                                style={{ flex: 1, marginRight: 8 }}
+                                icon={<Flame size={20} color="#FF9F0A" />}
+                                onPress={() => router.push('/analytics')}
+                            >
+                                <Text style={styles.statValue}>{stats.volume}k <Text style={styles.statUnit}>kg</Text></Text>
+                            </WidgetCard>
+                            <WidgetCard
+                                title="Time"
+                                subtitle="Active"
+                                style={{ flex: 1, marginLeft: 8 }}
+                                icon={<Clock size={20} color="#0A84FF" />}
+                            >
+                                <Text style={styles.statValue}>{stats.hours} <Text style={styles.statUnit}>hrs</Text></Text>
+                            </WidgetCard>
                         </View>
-                    </View>
-                </WidgetCard>
 
-                <WidgetCard
-                    title="Quick Start"
-                    subtitle="Start your workout now"
-                    onPress={() => router.push('/track')}
-                    icon={<Play size={20} color={Colors.dark.primary} />}
-                >
-                    <Text style={styles.subtext}>Suggested: {history.length > 0 ? 'Repeat Last Workout' : 'Full Body Workout'}</Text>
-                </WidgetCard>
+                        {/* Personal Progress Widget */}
+                        <WidgetCard
+                            title="My Progress"
+                            subtitle="Track your journey"
+                            icon={<LineChart size={20} color="#BF5AF2" />}
+                            onPress={() => setProgressModalVisible(true)}
+                        >
+                            <View style={styles.progressPreview}>
+                                <Text style={styles.progressText}>Current Weight: <Text style={{ color: Colors.dark.text, fontWeight: 'bold' }}>{bodyMetrics.length > 0 ? bodyMetrics[bodyMetrics.length - 1].weight : '--'} kg</Text></Text>
+                                <View style={styles.photoPreviewRow}>
+                                    {photos.slice(0, 3).map((p, i) => (
+                                        <Image key={p.id} source={{ uri: p.uri }} style={[styles.miniPhoto, { marginLeft: i > 0 ? -10 : 0 }]} />
+                                    ))}
+                                    {photos.length === 0 && <Text style={styles.subtext}>No photos yet</Text>}
+                                </View>
+                            </View>
+                        </WidgetCard>
 
-                <WidgetCard
-                    title="Featured Exercise"
-                    icon={<Flame size={20} color={Colors.dark.secondary} />}
-                    onPress={() => router.push('/library')}
-                >
-                    <View style={styles.featuredContainer}>
-                        <View style={styles.featuredText}>
-                            <Text style={styles.exerciseName}>{featuredExercise.name}</Text>
-                            <Text style={styles.exerciseMuscle}>{featuredExercise.muscleGroup} • {featuredExercise.difficulty}</Text>
-                        </View>
-                    </View>
-                </WidgetCard>
+                        <WidgetCard
+                            title="Quick Start"
+                            subtitle="Start your workout now"
+                            onPress={() => router.push('/track')}
+                            icon={<Play size={20} color={Colors.dark.primary} />}
+                        >
+                            <Text style={styles.subtext}>Suggested: {history.length > 0 ? 'Repeat Last Workout' : 'Full Body Workout'}</Text>
+                        </WidgetCard>
+
+                        <WidgetCard
+                            title="Featured Exercise"
+                            icon={<Flame size={20} color={Colors.dark.secondary} />}
+                            onPress={() => router.push('/library')}
+                        >
+                            <View style={styles.featuredContainer}>
+                                <View style={styles.featuredText}>
+                                    <Text style={styles.exerciseName}>{featuredExercise.name}</Text>
+                                    <Text style={styles.exerciseMuscle}>{featuredExercise.muscleGroup} • {featuredExercise.difficulty}</Text>
+                                </View>
+                            </View>
+                        </WidgetCard>
+                    </>
+                )}
+
+
 
                 {/* Recent Activity */}
                 <View style={styles.sectionHeaderRow}>
@@ -689,5 +729,56 @@ const styles = StyleSheet.create({
     emptyRecentText: {
         color: Colors.dark.textSecondary,
         fontStyle: 'italic',
-    }
+    },
+    // Zero State Styles
+    zeroStateContainer: {
+        marginBottom: 24,
+    },
+    zeroStateCard: {
+        backgroundColor: Colors.dark.primary,
+        borderRadius: 24,
+        padding: 24,
+        alignItems: 'center',
+        marginBottom: 24,
+        shadowColor: Colors.dark.primary,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 8,
+    },
+    zeroStateIconBg: {
+        width: 64,
+        height: 64,
+        borderRadius: 32,
+        backgroundColor: 'rgba(13, 13, 13, 0.2)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginBottom: 16,
+    },
+    zeroStateTitle: {
+        fontSize: 24,
+        fontWeight: '900',
+        color: Colors.dark.background,
+        marginBottom: 8,
+        textAlign: 'center',
+    },
+    zeroStateSubtitle: {
+        fontSize: 16,
+        color: Colors.dark.background,
+        textAlign: 'center',
+        marginBottom: 24,
+        lineHeight: 22,
+        opacity: 0.8,
+    },
+    zeroStateButton: {
+        backgroundColor: Colors.dark.background,
+        paddingVertical: 12,
+        paddingHorizontal: 24,
+        borderRadius: 12,
+    },
+    zeroStateButtonText: {
+        color: Colors.dark.primary,
+        fontSize: 16,
+        fontWeight: 'bold',
+    },
 });

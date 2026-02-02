@@ -3,9 +3,10 @@ export interface Exercise {
     name: string;
     muscleGroup: string;
     equipment: string;
-    difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
-    benefits: string;
-    description: string;
+    difficulty?: string;
+    benefits?: string;
+    description?: string;
+    isCustom?: boolean;
 }
 
 export const EXERCISES: Exercise[] = [

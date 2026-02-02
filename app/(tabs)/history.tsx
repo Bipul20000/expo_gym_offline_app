@@ -3,13 +3,13 @@ import { CompletedWorkout, useWorkout } from '@/context/WorkoutContext';
 import { useRouter } from 'expo-router';
 import { ArrowUpRight, Calendar as CalendarIcon, Clock, Dumbbell, X } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Calendar, DateData } from 'react-native-calendars';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function HistoryScreen() {
     const router = useRouter();
-    const { history, loadHistory, loadMoreHistory, hasMoreHistory, getWorkoutDates, getWorkoutsByDate } = useWorkout();
+    const { history, loadHistory, loadMoreHistory, hasMoreHistory, getWorkoutDates, getWorkoutsByDate, removeWorkout } = useWorkout();
     const [refreshing, setRefreshing] = useState(false);
 
     // Calendar State
@@ -92,6 +92,20 @@ export default function HistoryScreen() {
         <TouchableOpacity
             style={styles.card}
             onPress={() => router.push(`/workout/${item.id}`)}
+            onLongPress={() => {
+                Alert.alert(
+                    "Delete Workout?",
+                    "This cannot be undone.",
+                    [
+                        { text: "Cancel", style: "cancel" },
+                        {
+                            text: "Delete",
+                            style: "destructive",
+                            onPress: () => removeWorkout(item.id)
+                        }
+                    ]
+                );
+            }}
         >
             <View style={styles.cardHeader}>
                 <View>
@@ -132,6 +146,7 @@ export default function HistoryScreen() {
                     <CalendarIcon size={20} color={showCalendar ? Colors.dark.background : Colors.dark.text} />
                 </TouchableOpacity>
             </View>
+            <Text style={styles.subtitle}>Tip: Long press to delete a workout</Text>
 
             {selectedDate && (
                 <View style={styles.activeFilterRow}>
@@ -245,6 +260,12 @@ const styles = StyleSheet.create({
         fontSize: 32,
         fontWeight: 'bold',
         color: Colors.dark.text,
+    },
+    subtitle: {
+        fontSize: 14,
+        color: Colors.dark.textSecondary,
+        marginBottom: 16,
+        marginTop: -8,
     },
     filterBtn: {
         padding: 10,

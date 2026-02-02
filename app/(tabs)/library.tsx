@@ -2,18 +2,62 @@ import { Colors } from '@/constants/Colors';
 import { Exercise } from '@/constants/Exercises';
 import { useWorkout } from '@/context/WorkoutContext';
 import { BlurView } from 'expo-blur';
-import { Award, Filter, Info, Search, X } from 'lucide-react-native';
+import { Award, Filter, Info, Plus, Search, Trash2, X } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, FlatList, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const CATEGORIES = ['All', 'Chest', 'Back', 'Legs', 'Arms', 'Shoulders'];
 
 export default function LibraryScreen() {
-    const { exercises } = useWorkout();
+    const { exercises, addExercise, removeExercise } = useWorkout();
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
     const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
+
+    // New Exercise State
+    const [addModalVisible, setAddModalVisible] = useState(false);
+    const [newName, setNewName] = useState('');
+    const [newMuscle, setNewMuscle] = useState('Chest');
+    const [newEquipment, setNewEquipment] = useState('Barbell');
+    const [newBenefits, setNewBenefits] = useState('');
+    const [newInstructions, setNewInstructions] = useState('');
+
+    const handleAddExercise = async () => {
+        if (!newName.trim()) {
+            Alert.alert("Required", "Please enter an exercise name.");
+            return;
+        }
+        try {
+            await addExercise(newName, newMuscle, newEquipment, newBenefits, newInstructions);
+            Alert.alert("Success", "Exercise added to library.");
+            setAddModalVisible(false);
+            // Reset form
+            setNewName('');
+            setNewBenefits('');
+            setNewInstructions('');
+        } catch (e) {
+            Alert.alert("Error", "Failed to add exercise.");
+        }
+    };
+
+    const handleDeleteExercise = (exercise: Exercise) => {
+        Alert.alert(
+            "Delete Exercise",
+            "Are you sure you want to delete this custom exercise?",
+            [
+                { text: "Cancel", style: "cancel" },
+                {
+                    text: "Delete",
+                    style: "destructive",
+                    onPress: async () => {
+                        await removeExercise(exercise.id);
+                        setSelectedExercise(null);
+                    }
+                }
+            ]
+        );
+    };
 
     const filteredExercises = useMemo(() => {
         return exercises.filter(ex => {
@@ -27,6 +71,9 @@ export default function LibraryScreen() {
         <SafeAreaView style={styles.container} edges={['top']}>
             <View style={styles.header}>
                 <Text style={styles.title}>Library</Text>
+                <TouchableOpacity style={styles.addBtn} onPress={() => setAddModalVisible(true)}>
+                    <Plus size={24} color={Colors.dark.primary} />
+                </TouchableOpacity>
             </View>
 
             <View style={styles.searchContainer}>
@@ -89,9 +136,16 @@ export default function LibraryScreen() {
                         <View style={styles.modalContent}>
                             <View style={styles.modalHeader}>
                                 <Text style={styles.modalTitle}>{selectedExercise.name}</Text>
-                                <TouchableOpacity onPress={() => setSelectedExercise(null)} style={styles.closeBtn}>
-                                    <X size={24} color={Colors.dark.text} />
-                                </TouchableOpacity>
+                                <View style={{ flexDirection: 'row', gap: 10 }}>
+                                    {selectedExercise.isCustom && (
+                                        <TouchableOpacity onPress={() => handleDeleteExercise(selectedExercise)} style={[styles.closeBtn, { backgroundColor: 'rgba(255, 59, 48, 0.1)' }]}>
+                                            <Trash2 size={24} color="#FF3B30" />
+                                        </TouchableOpacity>
+                                    )}
+                                    <TouchableOpacity onPress={() => setSelectedExercise(null)} style={styles.closeBtn}>
+                                        <X size={24} color={Colors.dark.text} />
+                                    </TouchableOpacity>
+                                </View>
                             </View>
 
                             <ScrollView style={styles.modalBody}>
@@ -134,6 +188,78 @@ export default function LibraryScreen() {
                     )}
                 </BlurView>
             </Modal>
+            {/* Add Exercise Modal */}
+            <Modal visible={addModalVisible} animationType="slide" presentationStyle="pageSheet">
+                <View style={[styles.modalContent, { height: '100%', paddingTop: 50, borderTopLeftRadius: 0, borderTopRightRadius: 0 }]}>
+                    <View style={styles.modalHeader}>
+                        <Text style={styles.modalTitle}>New Exercise</Text>
+                        <TouchableOpacity onPress={() => setAddModalVisible(false)} style={styles.closeBtn}>
+                            <X size={24} color={Colors.dark.text} />
+                        </TouchableOpacity>
+                    </View>
+
+                    <ScrollView style={styles.modalBody} contentContainerStyle={{ paddingBottom: 50 }}>
+                        <Text style={styles.label}>Name *</Text>
+                        <TextInput
+                            style={styles.inputField}
+                            placeholder="e.g. Bulgarian Split Squat"
+                            placeholderTextColor={Colors.dark.textSecondary}
+                            value={newName}
+                            onChangeText={setNewName}
+                        />
+
+                        <Text style={styles.label}>Muscle Group</Text>
+                        <View style={styles.chipRow}>
+                            {['Chest', 'Back', 'Legs', 'Arms', 'Shoulders', 'Core'].map(m => (
+                                <TouchableOpacity
+                                    key={m}
+                                    style={[styles.chip, newMuscle === m && styles.activeChip]}
+                                    onPress={() => setNewMuscle(m)}
+                                >
+                                    <Text style={[styles.chipText, newMuscle === m && styles.activeChipText]}>{m}</Text>
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+
+                        <Text style={styles.label}>Equipment</Text>
+                        <View style={styles.chipRow}>
+                            {['Barbell', 'Dumbbell', 'Machine', 'Bodyweight', 'Cable'].map(e => (
+                                <TouchableOpacity
+                                    key={e}
+                                    style={[styles.chip, newEquipment === e && styles.activeChip]}
+                                    onPress={() => setNewEquipment(e)}
+                                >
+                                    <Text style={[styles.chipText, newEquipment === e && styles.activeChipText]}>{e}</Text>
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+
+                        <Text style={styles.label}>Benefits (Optional)</Text>
+                        <TextInput
+                            style={[styles.inputField, styles.textArea]}
+                            placeholder="Targets quads and glutes..."
+                            placeholderTextColor={Colors.dark.textSecondary}
+                            value={newBenefits}
+                            onChangeText={setNewBenefits}
+                            multiline
+                        />
+
+                        <Text style={styles.label}>Instructions (Optional)</Text>
+                        <TextInput
+                            style={[styles.inputField, styles.textArea]}
+                            placeholder="Stand with one foot behind you..."
+                            placeholderTextColor={Colors.dark.textSecondary}
+                            value={newInstructions}
+                            onChangeText={setNewInstructions}
+                            multiline
+                        />
+
+                        <TouchableOpacity style={styles.primaryBtn} onPress={handleAddExercise}>
+                            <Text style={styles.primaryBtnText}>Save Exercise</Text>
+                        </TouchableOpacity>
+                    </ScrollView>
+                </View>
+            </Modal>
 
         </SafeAreaView>
     );
@@ -148,6 +274,17 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         paddingTop: 10,
         marginBottom: 16,
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    addBtn: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: 'rgba(208, 253, 62, 0.1)',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     title: {
         fontSize: 32,
@@ -334,5 +471,29 @@ const styles = StyleSheet.create({
         fontSize: 16,
         fontWeight: 'bold',
         color: Colors.dark.background,
+    },
+    // Form Styles
+    label: {
+        fontSize: 14,
+        fontWeight: '600',
+        color: Colors.dark.text,
+        marginBottom: 8,
+        marginTop: 16,
+    },
+    inputField: {
+        backgroundColor: Colors.dark.surfaceHighlight,
+        borderRadius: 12,
+        padding: 12,
+        color: Colors.dark.text,
+        fontSize: 16,
+    },
+    textArea: {
+        height: 100,
+        textAlignVertical: 'top',
+    },
+    chipRow: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
     }
 });

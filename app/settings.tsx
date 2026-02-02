@@ -195,7 +195,7 @@ export default function SettingsScreen() {
                 </View>
 
                 <View style={styles.footer}>
-                    <Text style={styles.version}>Gym Vibe v1.0.0</Text>
+                    <Text style={styles.version}>Gym Vibe v1.2.0</Text>
                     <Text style={styles.build}>Made By Bipul Kumar</Text>
                 </View>
 

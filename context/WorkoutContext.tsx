@@ -2,16 +2,23 @@
 import { Exercise } from '@/constants/Exercises';
 import {
     addBodyMetric,
+    addCustomExercise,
+    addPreset,
+    deleteExercise,
+    deletePreset,
     deleteProgressPhoto,
+    deleteWorkout,
     getBodyMetrics,
     getExercises,
     getHistory,
     getLastExercisePerformance,
+    getPresets,
     getProgressPhotos,
     getWorkoutDates,
     getWorkoutsByDate,
     initDB,
     insertWorkout,
+    Preset,
     saveProgressPhoto
 } from '@/services/db';
 import { saveImagePermanently } from '@/services/files';
@@ -71,6 +78,8 @@ interface WorkoutContextType {
     deletePhoto: (id: string) => void;
     exercises: Exercise[];
     loadExercises: () => Promise<void>;
+    addExercise: (name: string, muscleGroup: string, equipment: string, benefits: string, instructions: string) => Promise<void>;
+    removeExercise: (id: string) => Promise<void>;
     userProfile: UserProfile;
     updateWeeklyGoal: (goal: number) => void;
     setUserName: (name: string) => void;
@@ -80,6 +89,10 @@ interface WorkoutContextType {
     hasMoreHistory: boolean;
     getWorkoutDates: () => Promise<string[]>;
     getWorkoutsByDate: (date: string) => Promise<CompletedWorkout[]>;
+    removeWorkout: (id: string) => Promise<void>;
+    presets: Preset[];
+    savePreset: (name: string, exerciseIds: string[]) => void;
+    removePreset: (id: string) => void;
 }
 
 const WorkoutContext = createContext<WorkoutContextType | undefined>(undefined);
@@ -89,6 +102,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
     const [bodyMetrics, setBodyMetrics] = useState<BodyMetric[]>([]);
     const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
     const [exercises, setExercises] = useState<Exercise[]>([]);
+    const [presets, setPresets] = useState<Preset[]>([]);
     const [userProfile, setUserProfile] = useState<UserProfile>({ name: 'Athlete', weeklyGoal: 3 });
 
     // Pagination State
@@ -104,6 +118,7 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
                 await loadPhotos();
                 await loadMetrics();
                 await loadExercises();
+                await loadPresets();
                 await loadProfile();
             } catch (e) {
                 console.error("Failed to initialize DB", e);
@@ -217,6 +232,35 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
         }
     }
 
+    const loadPresets = async () => {
+        try {
+            const data = await getPresets();
+            setPresets(data);
+        } catch (e) {
+            console.error("Failed to load presets", e);
+        }
+    }
+
+    const addExercise = async (name: string, muscleGroup: string, equipment: string, benefits: string, instructions: string) => {
+        try {
+            await addCustomExercise(name, muscleGroup, equipment, benefits, instructions);
+            await loadExercises();
+        } catch (e) {
+            console.error("Failed to add custom exercise", e);
+            throw e;
+        }
+    };
+
+    const removeExercise = async (id: string) => {
+        try {
+            await deleteExercise(id);
+            await loadExercises(); // Refresh list to remove it
+        } catch (e) {
+            console.error("Failed to delete exercise", e);
+            throw e;
+        }
+    };
+
     const addWorkout = async (workout: CompletedWorkout) => {
         try {
             console.log('[Context] Adding workout:', workout.name);
@@ -259,6 +303,33 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
         }
     };
 
+    const removeWorkout = async (id: string) => {
+        try {
+            await deleteWorkout(id);
+            setHistory(prev => prev.filter(w => w.id !== id));
+        } catch (e) {
+            console.error("Failed to delete workout", e);
+        }
+    };
+
+    const savePreset = async (name: string, exerciseIds: string[]) => {
+        try {
+            await addPreset(name, exerciseIds);
+            await loadPresets();
+        } catch (e) {
+            console.error("Failed to save preset", e);
+        }
+    };
+
+    const removePreset = async (id: string) => {
+        try {
+            await deletePreset(id);
+            setPresets(prev => prev.filter(p => p.id !== id));
+        } catch (e) {
+            console.error("Failed to delete preset", e);
+        }
+    };
+
     // --- Actions ---
     const getPreviousStats = async (exerciseName: string) => {
         return await getLastExercisePerformance(exerciseName);
@@ -279,13 +350,19 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
             deletePhoto,
             exercises,
             loadExercises,
+            addExercise,
+            removeExercise,
             userProfile,
             updateWeeklyGoal,
             setUserName,
             setProfilePhoto,
             getPreviousStats,
             getWorkoutDates,
-            getWorkoutsByDate
+            getWorkoutsByDate,
+            removeWorkout,
+            presets,
+            savePreset,
+            removePreset
         }}>
             {children}
         </WorkoutContext.Provider>
